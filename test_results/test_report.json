@@ -1,0 +1,64 @@
+{
+  "model_info": {
+    "checkpoint": "C:\\Users\\yassi\\OneDrive\\Bureau\\cGANv4\\output\\best_model_hybrid.pt",
+    "epoch": 106,
+    "validation_accuracy": 0.9315,
+    "validation_accuracy_percent": 93.15,
+    "architecture": "cGAN Hybrid (Image + Physics + Noise)"
+  },
+  "test_results": {
+    "test_accuracy_mean": 0.9286580000000001,
+    "test_accuracy_std": 0.00010970870521521155,
+    "test_accuracy_percent": 92.86580000000001,
+    "confidence_interval_95": [
+      92.84429709377783,
+      92.88730290622219
+    ]
+  },
+  "detailed_metrics": {
+    "perfect_samples_rate": 0.6893,
+    "perfect_samples_percent": 68.93,
+    "mean_error_per_sample": 0.3654,
+    "ring_accuracies": [
+      0.8642,
+      0.9185,
+      0.9207,
+      0.9625,
+      0.9774
+    ],
+    "ring_accuracies_percent": [
+      86.42,
+      91.85,
+      92.07,
+      96.25,
+      97.74000000000001
+    ],
+    "error_distribution": [
+      6893,
+      2636,
+      406,
+      56,
+      7,
+      2
+    ]
+  },
+  "comparison": {
+    "vs_random_baseline": {
+      "baseline": 9.09,
+      "ours": 92.86580000000001,
+      "improvement_absolute": 83.7758,
+      "improvement_ratio": 10.216259625962596
+    },
+    "vs_sota_cnn": {
+      "sota": 62.0,
+      "ours": 92.86580000000001,
+      "improvement_absolute": 30.865800000000007,
+      "improvement_relative_percent": 49.783548387096786
+    },
+    "vs_human_expert": {
+      "human_estimated": 87.5,
+      "ours": 92.86580000000001,
+      "difference": 5.365800000000007
+    }
+  }
+}
