@@ -20,9 +20,8 @@ import gc  # Garbage collector pour libérer la mémoire
 # ============================================================================
 # ✅ CONFIGURATION GLOBALE
 # ============================================================================
-
-# Chemins des dossiers
-BASE_DIR = Path(r"C:\Users\yassi\OneDrive\Bureau\cGANv4")
+# Chemins des dossiers (automatique depuis l'emplacement du script)
+BASE_DIR = Path(__file__).parent.resolve()
 DATA_DIR = BASE_DIR / "data"
 
 # ========== RATIOS DE SPLIT ==========
@@ -31,9 +30,9 @@ VAL_RATIO = 0.10    # 10,000 échantillons
 TEST_RATIO = 0.10   # 10,000 échantillons
 
 # Vérification cohérence
-assert TRAIN_RATIO + VAL_RATIO + TEST_RATIO == 1.0, "Les ratios doivent sommer à 1. 0"
+assert round(TRAIN_RATIO + VAL_RATIO + TEST_RATIO, 5) == 1.0, "Les ratios doivent sommer à 1.0"
 
-# Nombre de features physiques (doit matcher dataset. py)
+# Nombre de features physiques (doit matcher dataset.py)
 NUM_PHYSICS_FEATURES = 50
 
 print(f"\n{'='*70}")
@@ -50,7 +49,7 @@ dataset_path = DATA_DIR / "dataset.pt"
 # Vérification existence
 if not dataset_path.exists():
     print(f"❌ ERREUR: {dataset_path} non trouvé")
-    print(f"Lancez d'abord: python dataset. py")
+    print(f"Lancez d'abord: python dataset.py")
     exit(1)
 
 print(f"Chargement du dataset...")
@@ -62,11 +61,16 @@ dataset = torch.load(dataset_path, weights_only=False)
 images = dataset['images']    # (N, 1, 128, 128)
 labels = dataset['labels']    # (N, 5)
 physics = dataset['physics']  # (N, 50)
-config = dataset. get('config', {})
+metadata = dataset.get('metadata', None) # Liste de dicts
+config = dataset.get('config', {})
 
 N = len(images)  # Nombre total d'échantillons
 
 print(f"  ✅ {N:,} échantillons chargés")
+if metadata:
+    print(f"  ✅ Métadonnées disponibles")
+else:
+    print(f"  ⚠️ ATTENTION: Pas de métadonnées trouvées")
 
 
 # =============================================================================
@@ -93,14 +97,21 @@ test_idx = indices[n_train+n_val:]
 
 print(f"\nSauvegarde des fichiers...")
 
+# Helper pour découper les métadonnées (qui sont une liste, pas un tenseur/array)
+def slice_metadata(meta_list, indices):
+    if meta_list is None:
+        return None
+    return [meta_list[i] for i in indices]
+
 # ========== TRAIN SET ==========
 train_data = {
     'images': images[train_idx],
     'physics': physics[train_idx],
     'labels': labels[train_idx],
+    'metadata': slice_metadata(metadata, train_idx),
     'config': config
 }
-train_path = DATA_DIR / "train. pt"
+train_path = DATA_DIR / "train.pt"
 torch.save(train_data, train_path)
 train_size = train_path.stat().st_size / 1e6
 
@@ -112,6 +123,7 @@ val_data = {
     'images': images[val_idx],
     'physics': physics[val_idx],
     'labels': labels[val_idx],
+    'metadata': slice_metadata(metadata, val_idx),
     'config': config
 }
 val_path = DATA_DIR / "val.pt"
@@ -126,6 +138,7 @@ test_data = {
     'images': images[test_idx],
     'physics': physics[test_idx],
     'labels': labels[test_idx],
+    'metadata': slice_metadata(metadata, test_idx),
     'config': config
 }
 test_path = DATA_DIR / "test.pt"

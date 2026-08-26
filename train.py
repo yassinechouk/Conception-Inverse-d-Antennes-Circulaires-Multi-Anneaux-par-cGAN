@@ -11,14 +11,14 @@ from pathlib import Path
 import numpy as np
 import torch
 import torch.nn as nn
-import torch. nn.functional as F
+import torch.nn.functional as F
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 from tqdm import tqdm
-import matplotlib. pyplot as plt
+import matplotlib.pyplot as plt
 
 # ========== CONFIGURATION ==========
-BASE_DIR = Path(r"C:\Users\yassi\OneDrive\Bureau\cGAN")
+BASE_DIR = Path(__file__).parent.resolve()
 DATA_DIR = BASE_DIR / "data"
 OUTPUT_DIR = BASE_DIR / "output"
 
@@ -40,7 +40,7 @@ LAMBDA_REG = 8.0
 D_STEPS = 1
 
 SEED = 42
-DEVICE = torch.device("cuda" if torch. cuda.is_available() else "cpu")
+DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 print(f"\n{'='*70}")
 print("cGAN HYBRIDE : IMAGE + PHYSICS FEATURES (v2)")
@@ -64,7 +64,7 @@ class HybridRadiationDataset(Dataset):
         data = torch.load(path, weights_only=False)
         self.images = data["images"]
         self.labels = data["labels"]
-        self.physics = data. get("physics", None)
+        self.physics = data.get("physics", None)
         
         if self.physics is None:
             raise ValueError(f"Physics features not found in {path}!")
@@ -109,18 +109,18 @@ class Attention(nn.Module):
     def __init__(self, ch):
         super().__init__()
         self.q = nn.Conv2d(ch, ch // 8, 1)
-        self.k = nn. Conv2d(ch, ch // 8, 1)
-        self.v = nn. Conv2d(ch, ch, 1)
+        self.k = nn.Conv2d(ch, ch // 8, 1)
+        self.v = nn.Conv2d(ch, ch, 1)
         self.gamma = nn.Parameter(torch.zeros(1))
     
     def forward(self, x):
         B, C, H, W = x.shape
-        q = self.q(x).view(B, -1, H*W). permute(0, 2, 1)
-        k = self. k(x).view(B, -1, H*W)
+        q = self.q(x).view(B, -1, H*W).permute(0, 2, 1)
+        k = self.k(x).view(B, -1, H*W)
         v = self.v(x).view(B, -1, H*W)
         
         attn = F.softmax(torch.bmm(q, k), dim=-1)
-        out = torch.bmm(v, attn.permute(0, 2, 1)). view(B, C, H, W)
+        out = torch.bmm(v, attn.permute(0, 2, 1)).view(B, C, H, W)
         
         return self.gamma * out + x
 
@@ -129,7 +129,7 @@ class Attention(nn.Module):
 # GENERATOR HYBRIDE
 # =============================================================================
 
-class HybridGenerator(nn. Module):
+class HybridGenerator(nn.Module):
     """
     Generator qui fusionne :
     - Features d'image (CNN)
@@ -142,25 +142,25 @@ class HybridGenerator(nn. Module):
         
         # ========== IMAGE ENCODER ==========
         self.enc = nn.Sequential(
-            nn. Conv2d(1, 64, 4, 2, 1),
+            nn.Conv2d(1, 64, 4, 2, 1),
             nn.LeakyReLU(0.2),
-            nn. Dropout2d(0.1),
+            nn.Dropout2d(0.1),
             
             nn.Conv2d(64, 128, 4, 2, 1),
             nn.BatchNorm2d(128),
-            nn. LeakyReLU(0.2),
-            nn. Dropout2d(0.1),
+            nn.LeakyReLU(0.2),
+            nn.Dropout2d(0.1),
             
             nn.Conv2d(128, 256, 4, 2, 1),
             nn.BatchNorm2d(256),
-            nn. LeakyReLU(0.2),
+            nn.LeakyReLU(0.2),
         )
         
         self.attn = Attention(256)
         
         self.enc2 = nn.Sequential(
             nn.Conv2d(256, 512, 4, 2, 1),
-            nn. BatchNorm2d(512),
+            nn.BatchNorm2d(512),
             nn.LeakyReLU(0.2),
             nn.Dropout2d(0.2),
             
@@ -173,36 +173,36 @@ class HybridGenerator(nn. Module):
         )
         
         # ========== NOISE ENCODER ==========
-        self. noise_fc = nn.Sequential(
+        self.noise_fc = nn.Sequential(
             nn.Linear(NOISE_DIM, 256),
             nn.LayerNorm(256),
             nn.ReLU(),
             nn.Dropout(0.3),
             nn.Linear(256, 256),
             nn.LayerNorm(256),
-            nn. ReLU()
+            nn.ReLU()
         )
         
         # ========== PHYSICS ENCODER ==========
         self.physics_fc = nn.Sequential(
             nn.Linear(NUM_PHYSICS_FEATURES, 128),
             nn.LayerNorm(128),
-            nn. ReLU(),
-            nn. Dropout(0.3),
+            nn.ReLU(),
+            nn.Dropout(0.3),
             nn.Linear(128, 256),
             nn.LayerNorm(256),
-            nn. ReLU(),
-            nn. Dropout(0.3)
+            nn.ReLU(),
+            nn.Dropout(0.3)
         )
         
         # ========== FUSION (512 + 256 + 256 = 1024) ==========
         self.fusion = nn.Sequential(
             nn.Linear(1024, 768),
             nn.LayerNorm(768),
-            nn. ReLU(),
-            nn. Dropout(0.5),
+            nn.ReLU(),
+            nn.Dropout(0.5),
             nn.Linear(768, 512),
-            nn. LayerNorm(512),
+            nn.LayerNorm(512),
             nn.ReLU(),
             nn.Dropout(0.5),
         )
@@ -211,8 +211,8 @@ class HybridGenerator(nn. Module):
         self.heads = nn.ModuleList([
             nn.Sequential(
                 nn.Linear(512, 256),
-                nn. ReLU(),
-                nn. Dropout(0.4),
+                nn.ReLU(),
+                nn.Dropout(0.4),
                 nn.Linear(256, NUM_CLASSES)
             )
             for _ in range(NUM_RINGS)
@@ -220,10 +220,10 @@ class HybridGenerator(nn. Module):
         
         self.reg = nn.Sequential(
             nn.Linear(512, 256),
-            nn. ReLU(),
-            nn. Dropout(0.4),
+            nn.ReLU(),
+            nn.Dropout(0.4),
             nn.Linear(256, NUM_RINGS),
-            nn. Sigmoid()
+            nn.Sigmoid()
         )
     
     def forward(self, img, noise, physics):
@@ -242,7 +242,7 @@ class HybridGenerator(nn. Module):
         f = self.fusion(combined)
         
         # Predictions
-        logits = torch.stack([h(f) for h in self. heads], 1)
+        logits = torch.stack([h(f) for h in self.heads], 1)
         probs = F.softmax(logits, dim=2)
         reg = self.reg(f) * 10
         
@@ -258,11 +258,11 @@ class Discriminator(nn.Module):
         super().__init__()
         
         self.img_enc = nn.Sequential(
-            nn. utils.spectral_norm(nn. Conv2d(1, 64, 4, 2, 1)),
+            nn.utils.spectral_norm(nn.Conv2d(1, 64, 4, 2, 1)),
             nn.LeakyReLU(0.2),
             nn.Dropout2d(0.2),
             
-            nn.utils.spectral_norm(nn. Conv2d(64, 128, 4, 2, 1)),
+            nn.utils.spectral_norm(nn.Conv2d(64, 128, 4, 2, 1)),
             nn.LeakyReLU(0.2),
             nn.Dropout2d(0.2),
             
@@ -287,12 +287,12 @@ class Discriminator(nn.Module):
         
         self.disc = nn.Sequential(
             nn.utils.spectral_norm(nn.Linear(768, 512)),
-            nn. LeakyReLU(0.2),
-            nn. Dropout(0.3),
+            nn.LeakyReLU(0.2),
+            nn.Dropout(0.3),
             nn.utils.spectral_norm(nn.Linear(512, 256)),
             nn.LeakyReLU(0.2),
             nn.Dropout(0.3),
-            nn. Linear(256, 1)
+            nn.Linear(256, 1)
         )
         
         self.cls = nn.Sequential(
@@ -304,10 +304,10 @@ class Discriminator(nn.Module):
     
     def forward(self, img, cfg):
         img_f = self.img_enc(img)
-        cfg_f = self.cfg_enc(cfg. view(cfg.size(0), -1))
+        cfg_f = self.cfg_enc(cfg.view(cfg.size(0), -1))
         
         valid = self.disc(torch.cat([img_f, cfg_f], 1))
-        aux = self. cls(img_f). view(-1, NUM_RINGS, NUM_CLASSES)
+        aux = self.cls(img_f).view(-1, NUM_RINGS, NUM_CLASSES)
         
         return valid, aux
 
@@ -324,7 +324,7 @@ class FocalLoss(nn.Module):
     def forward(self, pred, target):
         ce = F.cross_entropy(pred, target, reduction='none')
         pt = torch.exp(-ce)
-        return (((1 - pt) ** self. gamma) * ce).mean()
+        return (((1 - pt) ** self.gamma) * ce).mean()
 
 
 def class_loss(logits, labels):
@@ -334,14 +334,14 @@ def class_loss(logits, labels):
 
 
 def reg_loss(pred, true):
-    return F.mse_loss(pred, true. float())
+    return F.mse_loss(pred, true.float())
 
 
 def to_onehot(labels, device):
     B, R = labels.shape
     oh = torch.zeros(B, R, NUM_CLASSES, device=device)
     for i in range(R):
-        oh[:, i]. scatter_(1, labels[:, i:i+1], 1)
+        oh[:, i].scatter_(1, labels[:, i:i+1], 1)
     return oh
 
 
@@ -420,12 +420,12 @@ def train():
     D = Discriminator().to(DEVICE)
     
     # Optimizers
-    opt_G = torch.optim. AdamW(G.parameters(), lr=LR_G, betas=(0.5, 0.999), weight_decay=5e-5)
+    opt_G = torch.optim.AdamW(G.parameters(), lr=LR_G, betas=(0.5, 0.999), weight_decay=5e-5)
     opt_D = torch.optim.AdamW(D.parameters(), lr=LR_D, betas=(0.5, 0.999), weight_decay=5e-5)
     
     # Schedulers
-    sched_G = torch.optim.lr_scheduler. ReduceLROnPlateau(opt_G, mode='max', factor=0.5, patience=5)
-    sched_D = torch.optim.lr_scheduler. ReduceLROnPlateau(opt_D, mode='max', factor=0.5, patience=5)
+    sched_G = torch.optim.lr_scheduler.ReduceLROnPlateau(opt_G, mode='max', factor=0.5, patience=5)
+    sched_D = torch.optim.lr_scheduler.ReduceLROnPlateau(opt_D, mode='max', factor=0.5, patience=5)
     
     bce = nn.BCEWithLogitsLoss()
     
@@ -434,7 +434,7 @@ def train():
     no_improve = 0
     start_time = time.time()
     
-    print("Démarrage de l'entraînement.. .\n")
+    print("Démarrage de l'entraînement...\n")
     
     for epoch in range(1, EPOCHS + 1):
         G.train()
@@ -451,7 +451,7 @@ def train():
             lbls_oh = to_onehot(lbls, DEVICE)
             
             real_lbl = torch.FloatTensor(B, 1).uniform_(0.7, 0.9).to(DEVICE)
-            fake_lbl = torch.FloatTensor(B, 1). uniform_(0.1, 0.3).to(DEVICE)
+            fake_lbl = torch.FloatTensor(B, 1).uniform_(0.1, 0.3).to(DEVICE)
             
             # Train Discriminator
             d_loss = torch.tensor(0.0, device=DEVICE)
@@ -464,7 +464,7 @@ def train():
                 
                 noise = torch.randn(B, NOISE_DIM, device=DEVICE)
                 fake_probs, _, _ = G(imgs, noise, phys)
-                v_fake, _ = D(imgs, fake_probs. detach())
+                v_fake, _ = D(imgs, fake_probs.detach())
                 d_fake_loss = bce(v_fake, fake_lbl)
                 
                 d_loss = d_real_loss + d_fake_loss + d_aux_loss
@@ -473,7 +473,7 @@ def train():
                 opt_D.step()
             
             # Train Generator
-            opt_G. zero_grad()
+            opt_G.zero_grad()
             
             noise = torch.randn(B, NOISE_DIM, device=DEVICE)
             probs, logits, reg = G(imgs, noise, phys)
@@ -552,7 +552,7 @@ def train():
     fig, axes = plt.subplots(1, 2, figsize=(14, 5))
     
     axes[0].plot(history["d_loss"], label="D Loss", linewidth=2, color='blue')
-    axes[0]. plot(history["g_loss"], label="G Loss", linewidth=2, color='orange')
+    axes[0].plot(history["g_loss"], label="G Loss", linewidth=2, color='orange')
     axes[0].set_title("Losses (Hybrid cGAN)", fontsize=14, fontweight='bold')
     axes[0].set_xlabel("Epoch", fontsize=12)
     axes[0].set_ylabel("Loss", fontsize=12)
@@ -561,11 +561,11 @@ def train():
     
     axes[1].plot(history["val_acc"], linewidth=2, color='green', marker='o', markersize=3)
     axes[1].set_title("Validation Accuracy (Hybrid)", fontsize=14, fontweight='bold')
-    axes[1]. set_xlabel("Epoch", fontsize=12)
+    axes[1].set_xlabel("Epoch", fontsize=12)
     axes[1].set_ylabel("Accuracy", fontsize=12)
     axes[1].axhline(y=0.0909, color='r', linestyle='--', linewidth=2, label='Random (9.09%)')
     axes[1].axhline(y=best_acc, color='g', linestyle=':', linewidth=2, label=f'Best ({best_acc:.1%})')
-    axes[1]. legend(fontsize=11)
+    axes[1].legend(fontsize=11)
     axes[1].grid(True, alpha=0.3)
     
     plt.tight_layout()
@@ -576,4 +576,4 @@ def train():
 
 
 if __name__ == "__main__":
-    train()
+    train()

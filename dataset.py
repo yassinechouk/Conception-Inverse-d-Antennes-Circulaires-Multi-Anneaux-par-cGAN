@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 1_generate_dataset.py
-Generation du dataset AVEC physics features 
+Génération du dataset AVEC physics features 
 Ce script génère un dataset complet pour l'entraînement du cGAN. 
 Il crée 100,000 échantillons contenant :
 - Images polaires du diagramme de rayonnement (128×128 pixels)
@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import List, Tuple, Dict
 import numpy as np
 from PIL import Image as PILImage
-from scipy. signal import find_peaks
+from scipy.signal import find_peaks
 from scipy.stats import skew, kurtosis
 from tqdm import tqdm
 import torch
@@ -29,8 +29,8 @@ import matplotlib.pyplot as plt
 # ✅ CONFIGURATION GLOBALE
 # ============================================================================
 
-# Chemins des dossiers
-OUTPUT_DIR = Path("C:/Users/yassi/OneDrive/Bureau/cGANv3")
+# Chemins des dossiers (automatique depuis l'emplacement du script)
+OUTPUT_DIR = Path(__file__).parent.resolve()
 DATA_DIR = OUTPUT_DIR / "data"          # Données PyTorch (.pt)
 IMAGES_DIR = OUTPUT_DIR / "images"      # Images PNG (optionnel, 1000 premiers)
 
@@ -39,7 +39,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 IMAGES_DIR.mkdir(parents=True, exist_ok=True)
 
 # Paramètres du dataset
-N_SAMPLES = 1000000             # Nombre total d'échantillons à générer
+N_SAMPLES = 100000              # Nombre total d'échantillons à générer (100k)
 SEED = 42                       # Seed pour reproductibilité
 SAVE_PNG = True                 # Sauvegarder les 1000 premières images en PNG
 
@@ -212,7 +212,7 @@ def check_quality(elements: List[int], theta: np.ndarray, AF_dB: np.ndarray) -> 
     
     # Recherche des points à -3 dB à gauche du maximum
     left = np.where(AF_ext[:center] <= half_power)[0]
-    left = left[-1] if left. size > 0 else 0
+    left = left[-1] if left.size > 0 else 0
     
     # Recherche des points à -3 dB à droite du maximum
     right = np.where(AF_ext[center:] <= half_power)[0]
@@ -237,7 +237,7 @@ def check_quality(elements: List[int], theta: np.ndarray, AF_dB: np.ndarray) -> 
 # ✅ FONCTION 3 : GÉNÉRATION D'IMAGE
 # ============================================================================
 
-def render_image(theta: np. ndarray, AF_dB: np.ndarray) -> np.ndarray:
+def render_image(theta: np.ndarray, AF_dB: np.ndarray) -> np.ndarray:
     """
     Génère une image polaire du diagramme de rayonnement.
     
@@ -256,7 +256,7 @@ def render_image(theta: np. ndarray, AF_dB: np.ndarray) -> np.ndarray:
         Image en niveaux de gris, shape (128, 128), valeurs dans [0, 1]
     
     Note :
-        Le niveau minimum est clippé à 0. 05 pour éviter le bruit de fond
+        Le niveau minimum est clippé à 0.05 pour éviter le bruit de fond
     """
     
     # Normalisation : DB_MIN → 0, DB_MAX → 1
@@ -313,7 +313,7 @@ def render_image(theta: np. ndarray, AF_dB: np.ndarray) -> np.ndarray:
 # ============================================================================
 
 def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray, 
-                                         elements: List[int]) -> np. ndarray:
+                                         elements: List[int]) -> np.ndarray:
     """
     Extrait EXACTEMENT 50 features physiques du diagramme et de la configuration.
     
@@ -351,7 +351,7 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
     # Statistiques de base sur le nombre d'éléments
     
     features.append(float(np.sum(elements)))         # Feature 1: Total d'éléments
-    features. append(float(np.mean(elements)))        # Feature 2: Moyenne par anneau
+    features.append(float(np.mean(elements)))        # Feature 2: Moyenne par anneau
     features.append(float(np.std(elements)))         # Feature 3: Écart-type
     features.append(float(np.max(elements)))         # Feature 4: Maximum
     features.append(float(np.min(elements)))         # Feature 5: Minimum
@@ -390,8 +390,8 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
     AF_lin = 10.0 ** (AF_dB / 20.0)
     
     # Statistiques de base sur le pattern
-    features.append(float(AF_dB. max()))              # Feature 14: Gain max (dB)
-    features.append(float(AF_dB. min()))              # Feature 15: Niveau min (dB)
+    features.append(float(AF_dB.max()))              # Feature 14: Gain max (dB)
+    features.append(float(AF_dB.min()))              # Feature 15: Niveau min (dB)
     features.append(float(AF_dB.mean()))             # Feature 16: Gain moyen (dB)
     features.append(float(AF_dB.std()))              # Feature 17: Écart-type (dB)
     
@@ -406,7 +406,7 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
     
     # Crest Factor : ratio pic / RMS
     crest = AF_lin.max() / (np.sqrt(np.mean(AF_lin**2)) + 1e-10)
-    features. append(float(crest))                    # Feature 22: Crest factor
+    features.append(float(crest))                    # Feature 22: Crest factor
     
     # Entropie : mesure de la concentration d'énergie
     AF_norm = AF_lin / (AF_lin.sum() + 1e-10)
@@ -425,7 +425,7 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
     
     if np.any(above_half):
         indices = np.where(above_half)[0]
-        beamwidth = (indices. max() - indices.min()) / THETA_RES * 360.0
+        beamwidth = (indices.max() - indices.min()) / THETA_RES * 360.0
     else:
         beamwidth = 360.0  # Pattern omnidirectionnel
     features.append(float(beamwidth))                # Feature 24: HPBW (degrés)
@@ -469,7 +469,7 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
     fft = np.fft.fft(AF_lin)
     fft_mag = np.abs(fft[:10])  # 10 premières composantes
     for f in fft_mag:
-        features. append(float(f))                    # Features 30-39: FFT bins
+        features.append(float(f))                    # Features 30-39: FFT bins
     
     # ========== GROUPE 7 : STATISTICAL MOMENTS (5) ==========
     # Moments statistiques d'ordre supérieur
@@ -516,7 +516,7 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
     low_freq_energy = np.sum(fft_mag_full[:cutoff])
     high_freq_energy = np.sum(fft_mag_full[cutoff:])
     freq_ratio = low_freq_energy / (high_freq_energy + 1e-10)
-    features. append(float(freq_ratio))               # Feature 49: Ratio freq LF/HF
+    features.append(float(freq_ratio))               # Feature 49: Ratio freq LF/HF
     
     # Stabilité angulaire (variation du pattern)
     angular_stability = 1.0 - (np.std(AF_dB) / (np.abs(np.mean(AF_dB)) + 1e-10))
@@ -541,7 +541,7 @@ def extract_physics_features_from_pattern(theta: np.ndarray, AF_dB: np.ndarray,
 # ✅ FONCTION 5 : GÉNÉRATION DU DATASET COMPLET
 # ============================================================================
 
-def generate_dataset():
+def generate_dataset(num_samples: int = N_SAMPLES):
     """
     Génère le dataset complet de 100,000 échantillons. 
     
@@ -558,7 +558,6 @@ def generate_dataset():
         - data/dataset_*.npy : Arrays NumPy séparés
         - data/dataset_info.json : Métadonnées
         - images/*.png : 1000 premières images (optionnel)
-    
     """
     
     print("=" * 70)
@@ -566,7 +565,7 @@ def generate_dataset():
     print("=" * 70)
     print(f"Dossier: {OUTPUT_DIR}")
     print(f"Data: {DATA_DIR}")
-    print(f"Samples: {N_SAMPLES}")
+    print(f"Samples: {num_samples}")
     print(f"Image: {IMG_SIZE}x{IMG_SIZE}")
     print(f"Physics Features: {NUM_PHYSICS_FEATURES}")
     print("=" * 70)
@@ -585,19 +584,19 @@ def generate_dataset():
     rejected_count = 0   # Échantillons rejetés
     
     # Barre de progression
-    pbar = tqdm(total=N_SAMPLES, desc="Generation")
+    pbar = tqdm(total=num_samples, desc="Generation")
     
     # Limite de tentatives (éviter boucle infinie)
     attempt = 0
-    max_attempts = N_SAMPLES * 5  # 5× plus de tentatives que d'échantillons
+    max_attempts = num_samples * 5  # 5× plus de tentatives que d'échantillons
     
     # Boucle de génération
-    while valid_count < N_SAMPLES and attempt < max_attempts:
+    while valid_count < num_samples and attempt < max_attempts:
         attempt += 1
         
         # ========== ÉTAPE 1 : GÉNÉRATION CONFIGURATION ALÉATOIRE ==========
         # Tirage aléatoire de 0 à 10 éléments pour chaque anneau
-        elements = rng.integers(0, MAX_ELEMENTS + 1, size=MAX_RINGS). tolist()
+        elements = rng.integers(0, MAX_ELEMENTS + 1, size=MAX_RINGS).tolist()
         
         # Si tous les anneaux sont vides, en forcer au moins un
         if sum(elements) == 0:
@@ -666,7 +665,7 @@ def generate_dataset():
     print(f"  Shape: {physics_np.shape}")
     print(f"  Range: [{physics_np.min():.3f}, {physics_np.max():.3f}]")
     print(f"  Mean: {physics_np.mean():.3f}")
-    print(f"  Std: {physics_np. std():.3f}")
+    print(f"  Std: {physics_np.std():.3f}")
     print(f"  NaN: {np.isnan(physics_np).sum()}")
     print(f"  Inf: {np.isinf(physics_np).sum()}")
     
@@ -676,7 +675,7 @@ def generate_dataset():
     
     # ========== CONVERSION EN TENSORS PYTORCH ==========
     images_tensor = torch.from_numpy(images_np_with_channel).float()
-    labels_tensor = torch. from_numpy(labels_np). long()
+    labels_tensor = torch.from_numpy(labels_np).long()
     physics_tensor = torch.from_numpy(physics_np).float()
     
     # ========== CRÉATION DU DATASET PYTORCH ==========
@@ -697,13 +696,13 @@ def generate_dataset():
         }
     }
     
-    # ========== SAUVEGARDE PYTORCH (. pt) ==========
+    # ========== SAUVEGARDE PYTORCH (.pt) ==========
     pt_path = DATA_DIR / "dataset.pt"
     torch.save(dataset_pt, pt_path)
-    print(f"\n  ✅ [PyTorch] {pt_path. name} ({pt_path.stat().st_size / 1e6:.1f} MB)")
+    print(f"\n  ✅ [PyTorch] {pt_path.name} ({pt_path.stat().st_size / 1e6:.1f} MB)")
     
     # ========== SAUVEGARDE NUMPY (.npy) ==========
-    np. save(DATA_DIR / "dataset_images.npy", images_np)
+    np.save(DATA_DIR / "dataset_images.npy", images_np)
     np.save(DATA_DIR / "dataset_labels.npy", labels_np)
     np.save(DATA_DIR / "dataset_physics.npy", physics_np)
     print(f"  ✅ [NumPy]   dataset_*.npy")
@@ -735,7 +734,7 @@ def generate_dataset():
     print(f"Samples rejetés: {rejected_count}")
     print(f"Physics features: {NUM_PHYSICS_FEATURES} (tous réels)")
     print(f"Version: corrected_v3")
-    print(f"Formats: PyTorch (. pt) + NumPy (.npy) + JSON")
+    print(f"Formats: PyTorch (.pt) + NumPy (.npy) + JSON")
     print(f"{'='*70}\n")
     
     return pt_path
@@ -746,4 +745,4 @@ def generate_dataset():
 # ============================================================================
 
 if __name__ == "__main__":
-    generate_dataset()
+    generate_dataset()
